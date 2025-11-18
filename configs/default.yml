@@ -1,0 +1,445 @@
+# ============================================================
+# Smart Text Replacer 配置文件学习指南
+# 
+# 这个文件是完整的功能演示和学习文档，通过最少的例子展示所有特性
+# 每个功能都有详细的注释说明，帮助您快速掌握配置语法
+# 
+# 📖 学习路径：
+# 1. 先看全局配置，了解基础概念
+# 2. 再看语言配置，理解覆盖机制
+# 3. 最后看规则配置，掌握所有功能特性
+# 
+# 🎯 配置优先级：规则配置 > 语言配置 > 全局配置
+# ============================================================
+
+# ============================================================
+# 📋 全局配置 (GlobalConfig) - 系统默认设置
+# 
+# 作用：为所有语言和规则提供默认配置，优先级最低
+# 位置：配置文件的根级别，影响整个插件的行为
+# ============================================================
+global:
+  # ----------------------------------------
+  # 🎯 基础触发设置
+  # ----------------------------------------
+  trigger_symbol: "."              # 触发符号：输入什么符号后开始匹配规则，默认值 "."
+                                   # 示例：输入 "hello.world" 会查找名为 "world" 的规则
+  
+  trigger_mode: "manual"           # 触发模式（待实现）：默认值 "manual"
+                                   # - "manual": 手动触发，需要按 Ctrl+Tab 确认
+                                   # - "auto": 自动触发，输入触发符号后立即匹配
+  
+  # ----------------------------------------
+  # 🔍 匹配行为控制
+  # ----------------------------------------
+  match_ignore_capital: false      # 是否忽略大小写：默认值 true
+                                   # - false: "Hello" 和 "hello" 是不同的
+                                   # - true: "Hello" 和 "hello" 被视为相同
+  
+  match_prefix: ""                 # 匹配前缀：用于精确定位参数起始位置，默认值 ""
+                                   # - "": 无前缀，从文本开头开始匹配
+                                   # - "@": 只匹配最后一个 @ 符号后的内容
+                                   # 示例：输入 "noise @ param1 more_noise @ param2.rule"
+                                   #       有效参数是 ["param2"]
+  
+  match_strategy: "whole"          # 匹配策略：默认值 "whole"
+                                   # - "whole": 整体替换，所有参数作为一组处理 ["param1", "param2"] => [["param1", "param2"]]
+                                   # - "local": 局部替换，每个参数单独处理 ["param1", "param2"] => [["param1"], ["param2"]]
+  
+  match_order: "ltr"               # 参数匹配顺序：默认值 "ltr"
+                                   # - "ltr": 从左到右 (Left To Right)，结合 max_match_params 使用，例如max_match_params = 1， ["param1", "param2"] => ["param1"]
+                                   # - "rtl": 从右到左 (Right To Left)，结合 max_match_params 使用，例如max_match_params = 1， ["param1", "param2"] => ["param2"]
+  
+  max_match_params: 10             # 最大参数数量：超过此数量的参数会被忽略，没有值掉表示无限制
+  min_match_params: 1              # 最小参数数量：少于此数量时匹配失败，没有值掉表示无限制
+  
+  # ----------------------------------------
+  # 🔧 高级处理策略
+  # ----------------------------------------
+  mismatch_char_strategy: "retain" # 不匹配字符的处理方式：默认值 "retain"
+                                   # - "retain": 保留不匹配的字符
+                                   # - "remove": 删除不匹配的字符
+                                   # 示例：输入 "text 123 more 456.number_rule"
+                                   #       retain: "text num(123) more num(456)"
+                                   #       remove: "num(123) num(456)"
+  
+  chain_replace_strategy: "rematch" # 链式替换策略：默认值 "rematch"
+                                    # - "rematch": 重新匹配，用替换结果重新匹配规则 ["param1", "param2"] + ["result1", "result2"] => ["param1", "param2", "result1", "result2"]
+                                    # - "cover": 覆盖模式，将前一次结果作为单一参数 ["param1", "param2"] + ["result1", "result2"] => ["result1 result2"]
+                                    # - "fillin": 填充模式，在原参数基础上填充新结果 ["param1", "param2"] + ["result1", "result2"] => ["param1", "param2", "result1 result2"]
+  
+  # ----------------------------------------
+  # 🔗 链式替换控制
+  # ----------------------------------------
+  enable_chain_replacement: true   # 是否启用链式替换：默认值 true
+                                   # - true: 支持 "data.rule1.rule2" 这样的链式调用
+                                   # - false: 只支持单次替换
+  
+  max_chain_depth: 10             # 链式替换最大深度：防止无限循环，默认值 10
+                                  # 示例：data.rule1.rule2.rule3... 最多10层
+
+# ============================================================
+# 🌍 语言配置 (LanguageConfig) - 特定语言设置
+# 
+# 作用：为特定编程语言提供定制化配置，优先级中等
+# 覆盖：可以覆盖全局配置中的任何设置
+# ============================================================
+languages:
+  
+  # ========================================
+  # 💻 C++ 语言配置 - 完整功能演示
+  # ========================================
+  cpp:
+    # 语言级配置覆盖（可选）
+    # 这些设置会覆盖全局配置，但会被规则级配置覆盖
+    trigger_symbol: "."            # C++ 使用点号作为触发符
+    match_ignore_capital: false    # C++ 区分大小写
+    max_match_params: 5           # C++ 规则最多处理5个参数
+    
+    rules:
+      # ====================================
+      # 📝 示例1：模板替换 - 最简单的配置方式
+      # ====================================
+      - name: "vec"                # 规则名称：输入 "xxx.vec" 时触发
+        match_mode: "word"         # 匹配模式：按单词提取参数
+                                   # 输入 "int numbers.vec" 会提取 ["int", "numbers"]
+        
+        replacement: "std::vector<$-2> $-1$cursor;" # 模板字符串：
+                                                    # $-2: 倒数第2个参数 (int)
+                                                    # $-1: 倒数第1个参数 (numbers)
+                                                    # $cursor: 光标位置
+        
+        # 💡 使用示例：
+        # 输入: int numbers.vec
+        # 输出: std::vector<int> numbers;|  <- 光标在这里
+      
+      # ====================================
+      # 🔧 示例2：JavaScript处理器 - 复杂逻辑处理
+      # ====================================
+      - name: "map"
+        match_mode: "word"
+        
+        # JavaScript处理器：当模板不够用时，使用JS代码处理
+        processor: |
+          // matches: 匹配到的参数数组，如 ["int", "cache"]
+          // context: 上下文信息 { language, fileName, cursorPosition, lineText }
+          
+          if (matches.length === 2) {
+            // 单类型容器：int cache.map
+            return `std::unordered_map<${matches[0]}, ${matches[0]}> ${matches[1]}$cursor;`;
+          } else if (matches.length === 3) {
+            // 双类型容器：string int dict.map
+            return `std::unordered_map<${matches[0]}, ${matches[1]}> ${matches[2]}$cursor;`;
+          }
+          
+          // 返回 null 表示不匹配，跳过此规则
+          return null;
+        
+        # 💡 使用示例：
+        # 输入: int cache.map     → std::unordered_map<int, int> cache;
+        # 输入: string int dict.map → std::unordered_map<string, int> dict;
+      
+      # ====================================
+      # 🎯 示例3：参数引用语法 - 完整语法演示
+      # ====================================
+      - name: "for"
+        match_mode: "nonSpaceString" # 按空格分割，保留所有非空字符
+                                     # 输入 "i 10.for" 会提取 ["i", "10"]
+        
+        replacement: |
+          for (${-3:int} ${-2:i} = 0; ${-2:i} < $-1; ++${-2:i}) {
+              $cursor
+          }
+        
+        # 📖 参数引用语法说明：
+        # $1, $2, $3...      : 正向引用，从左到右，从1开始
+        # $-1, $-2, $-3...   : 反向引用，从右到左，从-1开始
+        # ${n:default}       : 带默认值，如果参数不存在则使用默认值
+        # $cursor            : 光标位置，可以有多个
+        
+        # 💡 使用示例：
+        # 输入: i 10.for
+        # 参数: ["i", "10"]
+        # ${-3:int} → "int" (默认值，因为没有第3个参数)
+        # ${-2:i}   → "i"   (倒数第2个参数)
+        # $-1       → "10"  (倒数第1个参数)
+        # 输出: for (int i = 0; i < 10; ++i) { |cursor }
+      
+      # ====================================
+      # 🎨 示例4：多光标支持
+      # ====================================
+      - name: "foreach"
+        match_mode: "word"
+        
+        replacement: |
+          for (${-3:auto&} ${-2:item}$cursor : $-1$cursor) {
+              $cursor
+          }
+        
+        # 💡 多光标说明：
+        # 可以在模板中使用多个 $cursor 标记
+        # VSCode会在这些位置同时放置光标，支持多点编辑
+        
+        # 使用示例：
+        # 输入: item vec.foreach
+        # 输出: for (auto& item| : vec|) { | }  <- 三个光标位置
+      
+      # ====================================
+      # 🔍 示例5：匹配前缀 - 精确参数定位
+      # ====================================
+      - name: "prefix"
+        match_mode: "nonSpaceString"
+        match_prefix: "@"          # 只处理最后一个@后的参数
+        
+        replacement: "result($1, $2)$cursor;"
+        
+        # 💡 使用示例：
+        # 输入: noise @ more_noise @ param1 param2.prefix
+        # 匹配前缀会忽略 "noise @ more_noise @" 部分
+        # 有效参数: ["param1", "param2"]
+        # 输出: noise @ more_noise result(param1, param2);
+      
+      # ====================================
+      # 📊 示例6：参数数量控制
+      # ====================================
+      - name: "limit"
+        match_mode: "word"
+        match_order: "rtl"         # 从右到左匹配
+        max_match_params: 3        # 最多3个参数
+        min_match_params: 2        # 最少2个参数
+        
+        replacement: "func($1, $2, $3)$cursor;"
+        
+        # 💡 使用示例：
+        # 输入: a b c d e.limit
+        # 由于 max_match_params=3 且 match_order="rtl"
+        # 会取最右边的3个参数: ["c", "d", "e"]
+        # 输出: func(c, d, e);
+        #
+        # 输入: x.limit
+        # 由于只有1个参数，小于 min_match_params=2
+        # 匹配失败，不会触发替换
+      
+      # ====================================
+      # 🔄 示例7：匹配策略 - 局部替换
+      # ====================================
+      - name: "local"
+        match_mode: "number"       # 只匹配数字
+        match_strategy: "local"    # 局部策略：每个数字单独处理
+        mismatch_char_strategy: "retain" # 保留不匹配的字符
+        
+        replacement: "num($1)$cursor"
+        
+        # 💡 使用示例：
+        # 输入: text 123 more 456.local
+        # 匹配到的数字: ["123", "456"]
+        # 由于是局部策略，每个数字单独替换：
+        # 输出: text num(123) more num(456)
+        #
+        # 如果 mismatch_char_strategy="remove"：
+        # 输出: num(123) num(456)  (删除了 "text " 和 " more ")
+      
+      # ====================================
+      # 🔗 示例8：链式替换
+      # ====================================
+      - name: "step1"
+        match_mode: "word"
+        chain_replace_strategy: "cover" # 覆盖策略
+        
+        replacement: "process($1)$cursor"
+      
+      - name: "step2"
+        match_mode: "word"
+        chain_replace_strategy: "rematch" # 重新匹配策略
+        
+        replacement: "final($1)$cursor"
+        
+        # 💡 链式替换示例：
+        # 输入: data.step1.step2
+        # 
+        # 第1步 (step1): data → process(data)
+        # 第2步 (step2): 由于step2使用rematch策略，会重新匹配
+        #                "process(data).step2" → final(process(data))
+        # 最终输出: final(process(data))
+      
+      # ====================================
+      # 🎛️ 示例9：自定义正则匹配
+      # ====================================
+      - name: "regex"
+        match_mode: "custom"       # 自定义匹配模式
+        match_regular_expression: "\\b[A-Z][a-zA-Z0-9_]*\\b" # 匹配首字母大写的标识符
+        match_strategy: "local"    # 每个匹配项单独处理
+        
+        replacement: "std::shared_ptr<$1> ${1:lower}Ptr$cursor;"
+        
+        # 💡 使用示例：
+        # 输入: MyClass OtherClass.regex
+        # 正则匹配到: ["MyClass", "OtherClass"]
+        # 由于是局部策略，每个类名单独处理：
+        # 输出: std::shared_ptr<MyClass> myClassPtr; std::shared_ptr<OtherClass> otherClassPtr;
+      
+      # ====================================
+      # 🧠 示例10：自定义JavaScript匹配处理器
+      # ====================================
+      - name: "jsmatch"
+        match_mode: "custom"
+        
+        # JavaScript匹配处理器：自定义参数提取逻辑
+        match_expression_processor: |
+          // text: 需要匹配的字符串
+          // parameters: 输出参数数组（在代码中填充）
+          
+          // 提取函数声明：funcName(params)
+          const funcPattern = /(\w+)\s*\(\s*([^)]*)\s*\)/g;
+          let match;
+          
+          while ((match = funcPattern.exec(text)) !== null) {
+            parameters.push(match[1]);        // 函数名
+            parameters.push(match[2] || "");  // 参数列表
+          }
+          
+          return parameters;
+        
+        # JavaScript处理器：处理提取的参数
+        processor: |
+          if (matches.length >= 2) {
+            let result = "";
+            for (let i = 0; i < matches.length; i += 2) {
+              const funcName = matches[i];
+              const params = matches[i + 1];
+              if (i > 0) result += "\n";
+              result += `${funcName}(${params}) {\n    $cursor\n}`;
+            }
+            return result;
+          }
+          return null;
+        
+        # 💡 使用示例：
+        # 输入: calculate(int a, int b) process().jsmatch
+        # 匹配处理器提取: ["calculate", "int a, int b", "process", ""]
+        # JavaScript处理器生成:
+        # calculate(int a, int b) {
+        #     |cursor
+        # }
+        # process() {
+        #     |cursor
+        # }
+  
+  # ========================================
+  # 🐍 Python 语言配置 - 语言特定功能
+  # ========================================
+  python:
+    rules:
+      # ====================================
+      # 🔄 规则级触发符号覆盖
+      # ====================================
+      - name: "for"
+        trigger_symbol: ":"        # 规则级配置，覆盖语言级和全局配置
+        match_mode: "word"
+        
+        replacement: |
+          for $1 in $2:
+              $cursor
+        
+        # 💡 使用示例：
+        # 输入: item items:for  (注意使用冒号而不是点号)
+        # 输出: for item in items:
+        #           |cursor
+      
+      - name: "if"
+        trigger_symbol: ":"
+        match_mode: "total"
+        
+        replacement: |
+          if $-1:
+              $cursor
+        
+        # 💡 使用示例：
+        # 输入: x > 0:if
+        # 输出: if x > 0:
+        #           |cursor
+  
+  # ========================================
+  # 🌐 JavaScript 语言配置 - 现代特性
+  # ========================================
+  javascript:
+    rules:
+      - name: "arrow"
+        match_mode: "word"
+        
+        replacement: "(${-2:param}) => $cursor"
+        
+        # 💡 使用示例：
+        # 输入: x.arrow     → (x) => |cursor
+        # 输入: a, b.arrow  → (a, b) => |cursor
+      
+      - name: "log"
+        match_mode: "total"
+        
+        replacement: "console.log($-1)$cursor;"
+        
+        # 💡 使用示例：
+        # 输入: 'Hello World'.log → console.log('Hello World');
+
+# ============================================================
+# 📚 配置语法完整参考
+# ============================================================
+#
+# 🎯 匹配模式 (match_mode) 完整列表：
+# ┌─────────────────┬─────────────────────────────────────────┐
+# │ 模式            │ 说明                                    │
+# ├─────────────────┼─────────────────────────────────────────┤
+# │ word            │ 提取单词 (字母数字下划线)               │
+# │ total           │ 整个字符串作为一个参数                   │
+# │ number          │ 提取所有数字                            │
+# │ punctuation     │ 提取标点符号                            │
+# │ nonSpaceString  │ 按空格分割                              │
+# │ char            │ 提取所有字符                            │
+# │ numberChar      │ 提取数字字符                            │
+# │ nonSpaceChar    │ 提取非空白字符                          │
+# │ sentence        │ 提取句子                                │
+# │ url             │ 提取URL链接                             │
+# │ englishChar     │ 提取英文字符                            │
+# │ chineseChar     │ 提取中文字符                            │
+# │ email           │ 提取邮箱地址                            │
+# │ phone           │ 提取电话号码                            │
+# │ custom          │ 自定义匹配 (需要正则或JS处理器)          │
+# └─────────────────┴─────────────────────────────────────────┘
+#
+# 🔧 配置字段完整列表：
+# 
+# 全局配置 (global):
+#   trigger_symbol, trigger_mode, match_ignore_capital, match_prefix,
+#   match_strategy, match_order, max_match_params, min_match_params,
+#   mismatch_char_strategy, chain_replace_strategy, enable_chain_replacement,
+#   max_chain_depth, log_level
+#
+# 语言配置 (languages.xxx):
+#   trigger_symbol, match_ignore_capital, match_prefix, match_strategy,
+#   match_order, max_match_params, min_match_params, mismatch_char_strategy,
+#   chain_replace_strategy, rules
+#
+# 规则配置 (rules[]):
+#   name, match_mode, match_regular_expression, match_expression_processor,
+#   match_prefix, match_strategy, match_ignore_capital, trigger_symbol,
+#   match_order, max_match_params, min_match_params, mismatch_char_strategy,
+#   chain_replace_strategy, processor, replacement
+#
+# 🎨 参数引用语法：
+#   $1, $2, $3...      : 正向引用 (从左到右)
+#   $-1, $-2, $-3...   : 反向引用 (从右到左)
+#   ${n:default}       : 带默认值的引用
+#   $cursor            : 光标位置标记 (可多个)
+#
+# 🔄 配置优先级：
+#   规则配置 > 语言配置 > 全局配置
+#
+# 💡 最佳实践：
+# 1. 规则名称使用简短、易记的单词
+# 2. 合理选择匹配模式，避免过度复杂
+# 3. 优先使用模板替换，复杂逻辑才用JavaScript处理器
+# 4. 添加详细的使用示例和注释
+# 5. 测试各种输入场景确保规则正确
+# 6. 使用 log_level: "debug" 调试配置问题
+#
+# ============================================================

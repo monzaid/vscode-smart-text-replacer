@@ -1,0 +1,104 @@
+{
+  "name": "smart-text-replacer",
+  "displayName": "Smart Text Replacer",
+  "description": "智能文本替换插件，支持基于规则的代码模板展开",
+  "version": "1.0.0",
+  "publisher": "monzaid",
+  "engines": {
+    "vscode": "^1.74.0"
+  },
+  "categories": [
+    "Snippets",
+    "Other"
+  ],
+  "keywords": [
+    "text replacement",
+    "code template",
+    "snippet",
+    "autocomplete",
+    "productivity"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/src/extension.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/monzaid/vscode-smart-text-replacer.git"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "smartTextReplacer.triggerReplacement",
+        "title": "触发智能文本替换",
+        "category": "Smart Text Replacer"
+      },
+      {
+        "command": "smartTextReplacer.manageConfigs",
+        "title": "管理配置文件",
+        "category": "Smart Text Replacer"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "smartTextReplacer.triggerReplacement",
+        "key": "ctrl+tab",
+        "when": "editorTextFocus"
+      }
+    ],
+    "configuration": {
+      "title": "Smart Text Replacer",
+      "properties": {
+        "smartTextReplacer.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "启用/禁用智能文本替换功能"
+        },
+        "smartTextReplacer.logLevel": {
+          "type": "string",
+          "enum": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ],
+          "default": "info",
+          "description": "日志级别"
+        },
+        "smartTextReplacer.showNotifications": {
+          "type": "boolean",
+          "default": true,
+          "description": "显示操作通知"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src --ext ts",
+    "test": "node ./out/test/runTest.js",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/glob": "^8.1.0",
+    "@types/js-yaml": "^4.0.9",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "16.x",
+    "@types/vscode": "^1.74.0",
+    "@typescript-eslint/eslint-plugin": "^5.45.0",
+    "@typescript-eslint/parser": "^5.45.0",
+    "@vscode/test-electron": "^2.2.0",
+    "@vscode/vsce": "^2.15.0",
+    "eslint": "^8.28.0",
+    "glob": "^11.0.3",
+    "mocha": "^11.7.5",
+    "typescript": "^4.9.4"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0",
+    "vm2": "^3.9.19"
+  }
+}
